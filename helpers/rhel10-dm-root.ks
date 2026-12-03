@@ -56,6 +56,8 @@ cloud-init
 cloud-utils-growpart
 
 NetworkManager-cloud-setup
+# Resolver for the pod VM: /etc/resolv.conf points at its stub file (see %post).
+systemd-resolved
 
 tpm2-tools
 efibootmgr
@@ -111,6 +113,16 @@ yum versionlock add shim-x64
 
 # Deprovision and prepare for Azure
 /usr/sbin/waagent -force -deprovision
+
+# waagent deprovision deletes /etc/resolv.conf. Point it at systemd-resolved's
+# stub file instead: systemd-resolved creates
+# /run/systemd/resolve/stub-resolv.conf at boot, so the path exists for
+# kata-agent to bind-mount the sandbox resolv.conf over it. The RHEL 10 RPM
+# does not create the symlink itself, and 99-default-disable.preset leaves the
+# service disabled, so enable it explicitly.
+# TODO: removing waagent completely should be an alternative to this.
+systemctl enable systemd-resolved.service
+ln -sf /run/systemd/resolve/stub-resolv.conf /etc/resolv.conf
 
 # Fstrim root
 fstrim -v / ||:
