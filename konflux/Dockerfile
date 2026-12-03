@@ -1,4 +1,4 @@
-FROM quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload@sha256:ef3050221eb47b62513499c4e81763098602367e83c81ad7b596bbe3f1f4f6bc as payload
+FROM quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload@sha256:e8e00254acb945fe3e1d0c240404d96c4cc01728849bd32e17e48ec308b05083 as payload
 
 FROM registry.redhat.io/ubi9/ubi-init:9.8-1781514776
 
