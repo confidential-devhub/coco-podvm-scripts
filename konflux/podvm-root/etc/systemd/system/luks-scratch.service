@@ -2,7 +2,6 @@
 # This unit runs right after the repart service is done
 Description=Creates LUKS Scratch Partition
 After=systemd-repart.service
-Wants=kata-agent.service
 Before=kata-agent.service
 
 [Service]
