@@ -517,24 +517,31 @@ spec:
           buildah config --label "$label" $buildah_container
         done
 
-        # Add PCR values as OCI manifest annotations
-        ANNOTATION_ARGS=()
+        # Add PCR values as image config labels, so they can be queried via
+        # skopeo/podman inspect without pulling the image. They are set as
+        # labels rather than OCI manifest annotations because the image is
+        # committed in Docker V2 format (required by the release checks: OCI
+        # media types are not supported by OpenShift < 4.21), and Docker V2
+        # manifests cannot carry annotations.
         if [ -f "$MEASUREMENTS_PATH" ]; then
           # Extract hash algorithm and PCR values from measurements.json
           alg=$(jq -r '.measurements | keys[0]' "$MEASUREMENTS_PATH")
 
-          # Add hash algorithm as separate annotation
-          ANNOTATION_ARGS+=(--annotation "io.github.confidential-containers.measurements.algorithm=${alg}")
+          # Add hash algorithm as separate label
+          buildah config --label "io.github.confidential-containers.measurements.algorithm=${alg}" $buildah_container
 
-          # Add each PCR value as a separate annotation
+          # Add each PCR value as a separate label
           for pcr in $(jq -r ".measurements.${alg} | keys[]" "$MEASUREMENTS_PATH"); do
             pcr_value=$(jq -r ".measurements.${alg}.${pcr}" "$MEASUREMENTS_PATH")
-            ANNOTATION_ARGS+=(--annotation "io.github.confidential-containers.measurements.${pcr}=${pcr_value}")
+            buildah config --label "io.github.confidential-containers.measurements.${pcr}=${pcr_value}" $buildah_container
           done
         fi
 
-        buildah commit "${ANNOTATION_ARGS[@]}" $buildah_container $image_name
-        buildah push --digestfile image-digest --authfile /.docker/config.json --retry 10 --all $image_name $OUTPUT_IMAGE
+        # Commit and push with Docker V2 (schema 2) media types. OCI media
+        # types are not supported by OpenShift < 4.21 and fail the Conforma
+        # related-image checks.
+        buildah commit --format docker $buildah_container $image_name
+        buildah push --format v2s2 --digestfile image-digest --authfile /.docker/config.json --retry 10 --all $image_name $OUTPUT_IMAGE
 
         MANIFEST_DIGEST=$(cat image-digest)
 
