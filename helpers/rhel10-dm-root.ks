@@ -112,6 +112,16 @@ yum versionlock add shim-x64
 # Deprovision and prepare for Azure
 /usr/sbin/waagent -force -deprovision
 
+# waagent deprovision deletes /etc/resolv.conf, and nothing recreates it: the
+# root is a read-only dm-verity volume, so NetworkManager cannot write
+# /etc/resolv.conf at runtime either. Point it at NM's runtime copy instead:
+# NetworkManager always maintains /run/NetworkManager/resolv.conf with the
+# DHCP-learned resolvers (on Azure, the fabric DNS), so the path resolves from
+# first boot. No extra package, no service to enable, and the target lives
+# under /run so the read-only root is not a problem.
+# TODO: removing waagent completely should be an alternative to this.
+ln -sf /run/NetworkManager/resolv.conf /etc/resolv.conf
+
 # Fstrim root
 fstrim -v / ||:
 
