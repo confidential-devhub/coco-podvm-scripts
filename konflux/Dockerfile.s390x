@@ -7,7 +7,7 @@
 #   stage makes QEMU fail with "could not find stage1 bootloader".  Both are
 #   therefore installed straight from the RPM in the main stage below.
 
-FROM --platform=linux/s390x quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload-v1-14@sha256:98ba6c71e2fa2c66444a329eb997b8d8080685e6027a463246ac35e00fa76e8d as payload
+FROM --platform=linux/s390x quay.io/redhat-user-workloads/ose-osc-tenant/osc-podvm-payload-v1-14@sha256:f1c2249851e73900d20f52764f00e38583aee2e6612c43f5996d2a1ae63d5292 as payload
 
 # ── Main builder — Fedora 40 base ─────────────────────────────────────────────
 # Using Fedora 40 (not UBI9) so that qemu-system-s390x runs against the same
