@@ -347,8 +347,11 @@ spec:
         done
 
         buildah config --arch s390x --os linux $buildah_container
-        buildah commit $buildah_container $image_name
-        buildah push --digestfile image-digest --authfile /.docker/config.json --retry 10 --all $image_name $OUTPUT_IMAGE
+        # Commit and push with Docker V2 (schema 2) media types. OCI media
+        # types are not supported by OpenShift < 4.21 and fail the Conforma
+        # related-image checks.
+        buildah commit --format docker $buildah_container $image_name
+        buildah push --format v2s2 --digestfile image-digest --authfile /.docker/config.json --retry 10 --all $image_name $OUTPUT_IMAGE
 
         MANIFEST_DIGEST=$(cat image-digest)
 
