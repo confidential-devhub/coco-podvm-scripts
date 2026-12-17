@@ -117,3 +117,9 @@ AZURE_DEPLOYMENT_NAME:      optional  - az deployment name. Default: my-deployme
 UPLOAD_SCRIPT_LOCATION:     optional  - location of the upload-azure.sh script. Default: ./azure/upload-azure.sh
 ```
 The script will print as last line the full Azure Image ID.
+
+## Cherry-picking changes
+
+Comment `/cherry-pick <branch>` on a merged pull request to have its commits
+cherry-picked onto `<branch>` automatically. See
+[.github/CHERRY_PICK.md](.github/CHERRY_PICK.md) for usage and repository setup.

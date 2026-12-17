@@ -1,0 +1,72 @@
+name: Cherry-pick
+
+on:
+  issue_comment:
+    types: [created]
+  # Picks up commands that were posted before the pull request was merged.
+  pull_request:
+    types: [closed]
+
+# Both jobs push a branch and open a pull request.
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+# Serialize runs per pull request so that the post-merge scan and a comment
+# made right after the merge cannot race and open duplicate pull requests.
+concurrency:
+  group: cherry-pick-${{ github.event.issue.number || github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  on-comment:
+    name: Cherry-pick on command
+    if: |
+      github.event_name == 'issue_comment' &&
+      github.event.issue.pull_request != null &&
+      (contains(github.event.comment.body, '/cherry-pick ') ||
+       contains(github.event.comment.body, '/cherrypick '))
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          # Optional PAT/GitHub App token. Without it GITHUB_TOKEN is used, and
+          # the cherry-pick PR will not trigger other workflows (including CI).
+          token: ${{ secrets.CHERRY_PICK_TOKEN || github.token }}
+
+      - name: Cherry-pick
+        env:
+          EVENT_NAME: issue_comment
+          GH_TOKEN: ${{ secrets.CHERRY_PICK_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.issue.number }}
+          COMMENT_BODY: ${{ github.event.comment.body }}
+          COMMENT_AUTHOR: ${{ github.event.comment.user.login }}
+          COMMENT_AUTHOR_TYPE: ${{ github.event.comment.user.type }}
+          AUTHOR_ASSOCIATION: ${{ github.event.comment.author_association }}
+        run: .github/scripts/cherry-pick.sh
+
+  on-merge:
+    name: Cherry-pick commands from before the merge
+    if: |
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.CHERRY_PICK_TOKEN || github.token }}
+
+      - name: Cherry-pick
+        env:
+          EVENT_NAME: pull_request
+          GH_TOKEN: ${{ secrets.CHERRY_PICK_TOKEN || github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: .github/scripts/cherry-pick.sh
